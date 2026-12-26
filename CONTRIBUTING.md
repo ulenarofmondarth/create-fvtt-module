@@ -2,15 +2,15 @@
 
 ## Setting up
 
-You need Node.js 24 or later, pnpm, git and, for the full smoke test, Docker.
+You need Node.js 26 or later (`.nvmrc`), pnpm, git and, for the full smoke test, Docker.
 
 ```sh
 git switch dev
 pnpm install     # also installs the git hooks
 ```
 
-The README describes [how the generator works](README.md#how-the-generator-works) and
-[the commands for working on it](README.md#working-on-the-generator).
+The developer guide describes [how the generator works](docs/generator.md), [editing its templates](docs/templates.md)
+and [the commands for working on it](docs/development.md).
 
 ## Workflow
 
@@ -34,6 +34,7 @@ pnpm run test:smoke                     # slow, uses the network; run it when th
 pnpm run test:smoke --javascript        # the same for a JavaScript project; run it when the templates change
 pnpm run test:smoke --lit               # and for a project set up for Lit, with and without --javascript
 pnpm run test:smoke --no-ui-framework   # and for one without a UI framework, likewise
+pnpm docs:developer:build               # in Docker; run it when docs/ changes
 ```
 
 Keep pull requests small and focused, with tests for what they change. A bug fix starts with a test that fails
@@ -60,7 +61,7 @@ run `git commit --amend` without `--no-verify`, so that the hooks check the comm
 
 ## AI Disclosure
 
-Claude Opus 5.5 was used in part for:
+Claude Opus 5.5 and 5.6 were used in part for:
 
 - Code generation
 - Tool configuration

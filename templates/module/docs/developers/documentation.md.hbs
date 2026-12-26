@@ -1,0 +1,48 @@
+# Documentation
+
+The documentation is a set of pages in `docs/`, set up by
+[`@mondarth/create-docs`](https://mondarth.github.io/docs/developer/create-docs/), written in
+[MyST Markdown](https://mystmd.org) and built with mystmd in a toolchain image, `ghcr.io/mondarth/myst`. Nothing but
+Docker is needed on the host: neither mystmd nor its dependencies are installed in the project.
+
+## Building and previewing
+
+```sh
+pnpm docs:guide:build   # docs/_build/html
+pnpm docs:guide:dev     # live preview on http://localhost:8000
+```
+
+A warning from mystmd, or anything the renderer cannot render, fails the build.
+
+## Writing pages
+
+Each page is a Markdown file listed in the contents, `project.toc` in `docs/myst.yml`, the first of them the home page.
+A page left out is not built; one listed with `hidden: true` is built, but kept out of the contents shown.
+
+Abbreviations used on several pages, such as \{{HMR}}, are `substitutions` in the set's manifest,
+`docs/mondarth-docs.json`, which also holds the documentation's title, its author and where its version comes from
+(`module.json`).
+
+## Publishing
+
+The documentation's own workflow, `.github/workflows/docs-{{{moduleId}}}-guide.yml`, builds it on each pull request that
+changes it, and publishes it to the repository's GitHub Pages: when a push to `main` changes it, at each release (the
+*Release* workflow calls it), or by hand. `pnpm docs:guide:check` checks that GitHub Pages is set up for it, with the
+GitHub CLI.
+
+## Updating the tooling
+
+The toolchain image is used at its major version. Fetch its newest release with:
+
+```sh
+docker compose -f docs/compose.yaml pull
+```
+
+`docs/compose.yaml`, `docs/.gitignore`, the workflow and the `docs:guide:*` scripts are generated. Do not edit them;
+once Dependabot has updated `@mondarth/create-docs`, bring them up to date with:
+
+```sh
+pnpm exec create-docs --dir docs
+```
+
+It keeps a generated file that was changed by hand, and shows the difference; `--force` replaces it.

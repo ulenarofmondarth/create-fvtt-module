@@ -1,6 +1,9 @@
 {
   "printWidth": 120,
   "tabWidth": 2,
+{{#if svelte}}
+  "plugins": ["prettier-plugin-svelte"],
+{{/if}}
   "overrides": [
     {
       "files": ["*.scss", "*.css"],
@@ -10,7 +13,7 @@
       }
     },
     {
-      "files": [{{#if typescript}}"*.ts", {{/if}}"*.js", "*.mjs"],
+      "files": [{{#if typescript}}"*.ts", {{/if}}"*.js", "*.mjs"{{#if svelte}}, "*.svelte"{{/if}}],
       "options": {
         "arrowParens": "avoid",
         "singleQuote": true,

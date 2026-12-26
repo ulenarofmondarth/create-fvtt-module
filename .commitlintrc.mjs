@@ -1,5 +1,5 @@
-/** Dependabot writes long "bump x from y to z" messages; their format is not ours to police. */
-const isDependabot = message => /^(?:build|ci)\([\w-]+\): bump /.test(message);
+/** Dependabot writes long "bump x from y to z" messages, capitalised or not; their format is not ours to police. */
+const isDependabot = message => /^(?:build|ci)\([\w-]+\): [Bb]ump /.test(message);
 
 export default {
   extends: ['@commitlint/config-conventional'],

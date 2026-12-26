@@ -45,6 +45,7 @@ Under *Settings → Secrets and variables → Actions → Secrets*:
 | `FOUNDRY_PASSWORD`      | E2E     | Your foundryvtt.com password                                                      |
 | `FOUNDRY_LICENSE_KEY`   | E2E     | A Foundry VTT licence key for the test server                                     |
 | `FOUNDRY_ADMIN_KEY`     | E2E     | Any password; the tests use it to administer the test server                      |
+| `FOUNDRY_PACKAGE_RELEASE_TOKEN` | Release | Optional. Publishes each release to Foundry VTT's package listing (step 9) |
 | `CODECOV_TOKEN`         | Dev CI  | Optional. Uploads coverage to [Codecov](https://about.codecov.io) (step 8)        |
 
 Pull requests from forks cannot read secrets, so the end-to-end tests are skipped for them.
@@ -52,7 +53,9 @@ Pull requests from forks cannot read secrets, so the end-to-end tests are skippe
 ## 4. Enable GitHub Pages and code security
 
 - *Settings → Pages → Build and deployment → Source*: **GitHub Actions**. The documentation is deployed straight from
-  the workflow; there is no `gh-pages` branch.
+  the workflow; there is no `gh-pages` branch. Once `dev` is the default branch (step 5), check that *Settings →
+  Environments → github-pages → Deployment branches and tags* allows `main`: GitHub allows only the default branch at
+  first. `pnpm docs:guide:check` checks both.
 - *Settings → Advanced Security* (*Code security* on some accounts):
   - **Dependency graph**: on. The *Dependency review* workflow fails without it.
   - **Dependabot alerts** and **Dependabot security updates**: on.
@@ -113,6 +116,14 @@ the documentation and fast-forward `dev` to the release commit.
 Sign in at [codecov.io](https://about.codecov.io) with GitHub, add the repository, and store the upload token it
 shows as the `CODECOV_TOKEN` secret. Codecov then comments coverage changes on pull requests. Its checks are
 informational (`codecov.yml`); the coverage thresholds in `vite.config.{{{ext}}}` are what fail CI.
+
+## 9. Foundry VTT's package listing (optional)
+
+Foundry VTT's Setup screen offers the packages listed on [foundryvtt.com](https://foundryvtt.com/packages/submit). Once
+the module is listed, copy the package release token from its page there into the `FOUNDRY_PACKAGE_RELEASE_TOKEN`
+secret: each release is then published to the listing too. To publish one that already exists, run the *Publish to
+Foundry VTT* workflow by hand (*Actions → Publish to Foundry VTT → Run workflow*); *dry-run* has Foundry VTT check it
+without publishing it.
 
 ## Troubleshooting
 

@@ -1,6 +1,6 @@
 name: Dev CI
 
-# The full quality gate. Runs on every push to `dev` and on every pull request. The release workflow calls it for pushes
+# The full quality gate, but for the documentation, which has a workflow of its own. Runs on every push to `dev` and on every pull request. The release workflow calls it for pushes
 # to `main`, so nothing is released without passing it.
 on:
   push:
@@ -89,7 +89,7 @@ jobs:
       # Without a CODECOV_TOKEN secret the upload is skipped and CI still passes.
       - name: Upload coverage to Codecov
         if: $\{{ !cancelled() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: coverage/lcov.info
           flags: unit
@@ -121,34 +121,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  docs:
-    name: Docs
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # Python tooling stays inside the image built from docs/Dockerfile; nothing is installed on the runner.
-      - name: Build documentation
-        run: docker compose run --rm --user "$(id -u):$(id -g)" docs make html
-      - name: Upload documentation
-        uses: actions/upload-artifact@v7
-        with:
-          name: documentation
-          path: docs/_build/html/
-          if-no-files-found: error
-          retention-days: 7
-
   # A single required check for the branch rulesets.
   ci-passed:
     name: CI passed
     if: $\{{ always() }}
 {{#if typescript}}
 {{#if svelte}}
-    needs: [commits, typecheck, lint, svelte-check, test, build, docs]
+    needs: [commits, typecheck, lint, svelte-check, test, build]
 {{else}}
-    needs: [commits, typecheck, lint, test, build, docs]
+    needs: [commits, typecheck, lint, test, build]
 {{/if}}
 {{else}}
-    needs: [commits, lint, test, build, docs]
+    needs: [commits, lint, test, build]
 {{/if}}
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,11 @@
+import { sveltePreprocess } from 'svelte-preprocess';
+
+{{#if typescript}}
+// Shared by the Vite plugin and svelte-check. Compiler options stay in vite.config.ts, where they depend on the build
+// mode.
+{{else}}
+// Compiler options stay in vite.config.js, where they depend on the build mode.
+{{/if}}
+export default {
+  preprocess: sveltePreprocess(),
+};

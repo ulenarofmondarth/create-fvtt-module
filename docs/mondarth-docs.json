@@ -1,0 +1,11 @@
+{
+  "product": "create-fvtt-module",
+  "set": "developer",
+  "title": "create-fvtt-module developer guide",
+  "audience": "internal",
+  "author": "Ulenar of Mondarth",
+  "source": "https://github.com/ulenarofmondarth/create-fvtt-module",
+  "version": {
+    "from": "package.json"
+  }
+}

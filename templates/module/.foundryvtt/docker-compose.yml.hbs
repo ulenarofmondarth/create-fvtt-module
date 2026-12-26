@@ -13,9 +13,17 @@ services:
       - type: bind
         source: ./data
         target: /data
+      # Only what Foundry VTT loads, as the release package lays it out. The whole project would bring in node_modules,
+      # the sources and this server's own data too. Add the project's other folders that Foundry VTT loads the same way,
+      # such as ../packs (not read only, if its compendiums are to be edited in Foundry VTT).
       - type: bind
-        source: ..
-        target: /data/Data/modules/{{{moduleId}}}
+        source: ../module.json
+        target: /data/Data/modules/{{{moduleId}}}/module.json
+        read_only: true
+      - type: bind
+        source: ../dist
+        target: /data/Data/modules/{{{moduleId}}}/dist
+        read_only: true
     environment:
       - CONTAINER_PRESERVE_CONFIG=true
       - FOUNDRY_HOT_RELOAD=true
