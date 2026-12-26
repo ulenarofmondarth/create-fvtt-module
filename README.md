@@ -14,6 +14,8 @@ Creates a complete, working project for a Foundry VTT module (version 14 and lat
 pnpm create @mondarth/fvtt-module
 ```
 
+**Note:** There is a default 24 hrs delay on accessing modules uploaded to `npmjs.org`. Just pin the sepcific verson if you are unsure, e.g. `pnpm create @mondarth/fvtt-module@0.4.2`.
+
 The generated project has no module code beyond an entry point that logs on `init`. What it has is the tooling:
 
 - strict TypeScript with the League `fvtt-types`, or plain JavaScript if you prefer, bundled by Vite into one ES
@@ -25,13 +27,14 @@ The generated project has no module code beyond an entry point that logs on `ini
 - Husky hooks, lint-staged, Commitizen and commitlint enforcing Conventional Commits
 - semantic-release, which stamps `module.json`, zips the Foundry package and publishes the GitHub release
 - a `dev` → `main` pull request workflow: GitHub Actions for CI (with Codecov), end-to-end tests, releases by a GitHub
-  App, documentation, CodeQL, dependency review and Dependabot
-- Sphinx documentation (MyST Markdown, furo) built entirely inside Docker
+  App (and, for a listed module, to Foundry VTT's package listing), documentation, CodeQL, dependency review and Dependabot
+- [mystmd](https://mystmd.org) documentation, set up by `@mondarth/create-docs`, built entirely inside Docker and
+  published to GitHub Pages
 - a Docker Compose development Foundry VTT server with a Vite dev server in front of it
 
 ## Requirements
 
-- Node.js 24 or later (a TypeScript project's scripts are TypeScript run directly by Node)
+- Node.js 26 or later (a TypeScript project's scripts are TypeScript run directly by Node)
 - pnpm
 - git
 - Docker, for the generated project's documentation, development server and end-to-end tests
@@ -78,11 +81,11 @@ types, and its documentation and workflows describe the checks it actually has.
 
 A project is set up for one UI framework, or for none. Only the tooling is set up; no component is generated.
 
-| `--ui-framework`   | What the project gets                                                                           |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| `svelte` (default) | Svelte 5, its Vite plugin and preprocessor, its ESLint plugin, and `svelte-check` in TypeScript |
-| `lit`              | [Lit](https://lit.dev) 3, its ESLint plugin, and decorators enabled in TypeScript               |
-| `none`             | Neither: build your UI on Foundry's own `ApplicationV2`, or add the framework you prefer        |
+| `--ui-framework`   | What the project gets                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `svelte` (default) | Svelte 5, its Vite, ESLint and Prettier plugins, Testing Library, and `svelte-check` in TypeScript |
+| `lit`              | [Lit](https://lit.dev) 3, its ESLint plugin, and decorators enabled in TypeScript                  |
+| `none`             | Neither: build your UI on Foundry's own `ApplicationV2`, or add the framework you prefer           |
 
 Either framework also gets a section of the project's documentation on why it is there, and coverage of
 `src/component`. A project mentions no framework but its own. The choice is independent of the language, so there are
@@ -128,7 +131,8 @@ describes the workflow, and `CONTRIBUTING.md` the checks. In short:
    as `chore(project): scaffold the module`.
 3. Create the GitHub repository, and a GitHub App for releases. Add the App's `RELEASE_APP_CLIENT_ID` variable and
    `RELEASE_APP_PRIVATE_KEY` secret, and the `FOUNDRY_USERNAME`, `FOUNDRY_PASSWORD`, `FOUNDRY_LICENSE_KEY` and
-   `FOUNDRY_ADMIN_KEY` secrets for the end-to-end tests (`CODECOV_TOKEN` is optional).
+   `FOUNDRY_ADMIN_KEY` secrets for the end-to-end tests (`CODECOV_TOKEN` and
+   `FOUNDRY_PACKAGE_RELEASE_TOKEN` are optional).
 4. Push `main`, create `dev` from it and make `dev` the default branch.
 5. Protect both branches with rulesets that require pull requests and the **CI passed** check (plus **E2E passed** on
    `main`), with the release App as the only bypass.
@@ -138,136 +142,11 @@ From then on, changes reach `dev` through pull requests, and merging `dev` into 
 is released as `0.1.0`. If a workflow file has changed since the first commit, it tags the last commit that changed one
 instead; the project's `CONTRIBUTING.md` explains why and what to do about it.
 
-## How the generator works
-
-| Path                                  | Purpose                                                                            |
-| ------------------------------------- | ---------------------------------------------------------------------------------- |
-| `generator/index.ts`                  | The library entry point: `generate` and the exported types                         |
-| `generator/cli.ts`                    | The command line: options, prompts, and the call to `generate`                     |
-| `generator/questions.ts`              | The questions, as data                                                             |
-| `generator/answers.ts`                | Validation of the answers and the values derived from them                         |
-| `generator/render.ts`                 | Handlebars and its helpers                                                         |
-| `generator/scaffold.ts`               | Writing, formatting, `git init` and `pnpm install`                                 |
-| `generator/javascript.ts`             | Stripping the types from a TypeScript template for a JavaScript project            |
-| `templates/module/`                   | The project that is generated, whatever its language and UI framework              |
-| `templates/typescript/`               | What only a TypeScript project gets: `tsconfig*.json` and the type augmentations   |
-| `templates/<language>-<uiFramework>/` | What only that combination gets: its lockfile                                      |
-| `tests/`                              | Unit tests of the generator                                                        |
-| `scripts/smoke.ts`                    | Packs the generator, generates from the package, and runs the project's own checks |
-
-A project is `templates/module/` with the tree of its language laid over it, if there is one, and then the tree of its
-language and UI framework together, such as `templates/javascript-none/`. Files ending in `.hbs` are rendered with
-Handlebars and lose the extension. Every other file is copied byte for byte, so MyST pages and any workflow that is not
-a template can use `{{ }}` freely. After rendering, the generator formats the project with the project's own Prettier
-configuration, so the output passes its format check whatever the length of the names.
-
-The generator also creates the development server's data directory, `.foundryvtt/data`, down to the point inside it
-where the container mounts the project as a module. Docker would create whatever is missing of that as root; created
-here, it belongs to whoever generated the project. The directory is not committed, so the project's `serve:vtt` script
-creates it again in a fresh clone.
-
-The templates are written once, in TypeScript. For a JavaScript project the generator strips the types from every
-`.ts` file (not `.d.ts`) and writes it as `.js`, so the two languages cannot drift apart.
-
-When editing templates:
-
-- Use triple braces, `{{{moduleTitle}}}`, so that Handlebars does not HTML-escape the value.
-- Inside string literals use the helpers: `{{{json value}}}` for JSON, `{{{ts value}}}` for TypeScript and
-  `{{{py value}}}` for Python. They add the quotes and escape the value. `{{{concat a 'b' c}}}` joins values.
-- In a `.hbs` file, write a literal `{{` as `\{{`.
-- Keep TypeScript templates to syntax that can be erased: no enums, namespaces or parameter properties. A comment
-  inside an `interface` or `type` goes with it, so say there only what a JavaScript reader can do without.
-- Wrap whatever only one language has in `{{#if typescript}}…{{else}}…{{/if}}`, and write the extension of a source file
-  as `{{{ext}}}` wherever one is named (`vite.config.{{{ext}}}`). That includes prose: a JavaScript project must not
-  mention TypeScript, and a test checks that it does not.
-- Likewise wrap everything to do with a UI framework in `{{#if svelte}}…{{/if}}` or `{{#if lit}}…{{/if}}`: a project
-  must not mention a framework it was not set up for, and a test checks that too. Handlebars has no "and", so nest the
-  blocks for what needs both.
-- Handlebars reads `{{{` and `}}}` wherever they occur, so a block cannot sit directly inside braces, as in a glob like
-  `*.{ts,js}`. Give each alternative its own complete line instead.
-- Do not add a file named `.gitignore`, `.npmrc` or `pnpm-lock.yaml`: package managers leave those out of a published
-  package. Store it under another name and add the pair to `STORED_AS` in `generator/scaffold.ts`, as is done for
-  `_gitignore` and `_pnpm-lock.yaml`.
-
-### The template lockfiles
-
-Each combination of language and UI framework has different dependencies, so each has its own lockfile, such as
-`templates/typescript-svelte/_pnpm-lock.yaml` and `templates/javascript-lit/_pnpm-lock.yaml`. The one for the
-project's combination is copied into it as `pnpm-lock.yaml`, so each new project starts with the dependency versions
-the template was last tested with. This matters most for `fvtt-types`, which tracks the `main` branch of its
-repository: `pnpm-workspace.yaml` has to name the exact commit whose build script is allowed to run, and the lockfile
-keeps new TypeScript projects on that commit.
-
-To move the template to current versions:
-
-1. Delete the six lockfiles.
-2. Run the smoke test once for each combination, with `--update-lockfile`:
-
-   ```sh
-   pnpm run test:smoke --update-lockfile
-   pnpm run test:smoke --lit --update-lockfile
-   pnpm run test:smoke --no-ui-framework --update-lockfile
-   pnpm run test:smoke --javascript --update-lockfile
-   pnpm run test:smoke --javascript --lit --update-lockfile
-   pnpm run test:smoke --javascript --no-ui-framework --update-lockfile
-   ```
-
-3. If a TypeScript install stops with `ERR_PNPM_IGNORED_BUILDS` for `foundry-vtt-types`, copy the package key from
-   the error message over the old one in `templates/module/pnpm-workspace.yaml.hbs`, and run the command again.
-
-After changing the dependencies in `templates/module/package.json.hbs`, update all six lockfiles the same way: the
-generated CI installs with `--frozen-lockfile`.
-
 ## Working on the generator
 
-```sh
-pnpm install
-pnpm generate                           # runs the command line from source
-pnpm typecheck
-pnpm test                               # generates into temporary directories and inspects the result
-pnpm build                              # compiles generator/ to dist/, which is what the package ships
-pnpm run test:smoke                     # packs the package, installs it, generates a project and runs its own checks; slow, uses the network
-pnpm run test:smoke --javascript        # the same, for a JavaScript project
-pnpm run test:smoke --lit               # the same, for a project set up for Lit; combines with --javascript
-pnpm run test:smoke --no-ui-framework   # the same, for a project without a UI framework; combines with --javascript
-pnpm run test:smoke --docs              # any of them, plus the Docker build of the documentation
-```
-
-The smoke test does not run the generated end-to-end tests: they need a Foundry VTT licence.
-
-The sources are TypeScript that Node runs directly, but Node refuses to do that for files under `node_modules`, so the
-published package contains the compiled `dist/` and the `templates/` only.
-
-## Releasing
-
-Work lands on `dev` through pull requests; `main` only receives merges from `dev` (with a merge commit, never a
-squash), and each merge may produce a release. Commits follow [Conventional Commits](https://www.conventionalcommits.org),
-enforced by a commit hook and again in CI, with a mandatory scope.
-
-| Workflow                                    | Runs on                                          | Does                                                                                                       |
-| ------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Dev CI (`dev.yml`)                          | pushes to `dev`, pull requests, release          | commit messages, typecheck, format, build, unit tests with the coverage gate (to Codecov), the smoke tests |
-| Release (`release.yml`)                     | pushes to `main`, by hand                        | Dev CI, then semantic-release; then fast-forwards `dev` onto the release commit                            |
-| CodeQL (`codeql.yml`)                       | pushes and pull requests to `dev`/`main`, weekly | code scanning of the TypeScript and of the workflows                                                       |
-| Dependency review (`dependency-review.yml`) | pull requests                                    | fails pull requests that add vulnerable dependencies                                                       |
-
-**CI passed** is the single check to require in branch protection. semantic-release works out the version from the
-commits (`fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major), publishes to npm, writes `CHANGELOG.md`,
-commits it with the new version, and creates the GitHub release. If `dev` cannot be fast-forwarded, the workflow opens
-a pull request from `main` to `dev` instead; merge it with a merge commit.
-
-### GitHub setup
-
-- **Branches**: `dev`, created from `main`, is the default branch. A ruleset on `dev` and `main` requires a pull request
-  (0 approvals, merge commits allowed) and the **CI passed** check, and lets only the release App bypass it.
-- **Release App**: semantic-release and the _Bring dev up to date_ job push to the protected branches as a GitHub App
-  with **Contents**, **Pull requests** and **Issues** read and write, installed on this repository and on the rulesets'
-  bypass list. Its Client ID is the variable `RELEASE_APP_CLIENT_ID` and its private key the secret
-  `RELEASE_APP_PRIVATE_KEY`.
-- **npm**: publishing uses [trusted publishing](https://docs.npmjs.com/trusted-publishers): the registry accepts the
-  identity of `.github/workflows/release.yml` in place of a token.
-- **Codecov**: the secret `CODECOV_TOKEN` uploads the unit coverage. It is optional; without it the upload is skipped
-  and CI still passes.
+The developer guide, in [`docs/`](docs/index.md), describes [how the generator works](docs/generator.md),
+[editing its templates](docs/templates.md), [the commands for working on it](docs/development.md) and
+[how it is released](docs/releasing.md). See also [CONTRIBUTING](CONTRIBUTING.md).
 
 ## Supporting the project
 
@@ -276,7 +155,7 @@ If you find this useful, you can support its development on [Patreon](https://pa
 
 ## AI Disclosure
 
-Claude Opus 5.5 was used in part for:
+Claude Opus 5.5 and 5.6 were used in part for:
 
 - Code generation
 - Tool configuration

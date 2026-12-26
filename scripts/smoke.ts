@@ -11,7 +11,7 @@
  *
  * `--javascript` generates a JavaScript project rather than a TypeScript one; `--lit` one set up for Lit rather than
  * Svelte, and `--no-ui-framework` one for neither;
- * `--docs` also builds the Sphinx documentation (needs Docker); `--keep` leaves the generated project in place;
+ * `--docs` also builds the documentation (needs Docker); `--keep` leaves the generated project in place;
  * `--update-lockfile` copies the lockfile of the project that just passed back into the templates.
  * This installs the generated project's dependencies from the network, so it is slow and not part of `pnpm test`.
  */
@@ -31,7 +31,7 @@ const uiFramework: UiFramework = flags.has('--no-ui-framework') ? 'none' : flags
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'create-fvtt-module-smoke-'));
 const destination = path.join(work, 'smoke-module');
 
-// Awkward on purpose: quotes and an ampersand must survive into JSON, TypeScript, Python and Markdown.
+// Awkward on purpose: quotes and an ampersand must survive into JSON, TypeScript, YAML and Markdown.
 const answers: Answers = {
   moduleId: 'smoke-module',
   moduleTitle: `Tarn's "Smoke" & Mirrors`,
@@ -91,6 +91,9 @@ const options = Object.entries(answers).flatMap(([name, value]) => {
 });
 runIn(consumer, path.join('node_modules', '.bin', 'create-fvtt-module'), destination, '--yes', ...options);
 
+// The documentation is as create-docs writes it: brought up to date again, it exits 1 if it finds a change made by hand.
+run('pnpm', 'exec', 'create-docs', '--dir', 'docs', '--yes', '--no-check');
+
 // The same gates as the generated .github/workflows/dev.yml.
 if (language === 'typescript') run('pnpm', 'typecheck');
 run('pnpm', 'exec', 'eslint', '.', '--max-warnings', '0');
@@ -102,17 +105,7 @@ run('node', `scripts/release/package.${language === 'typescript' ? 'ts' : 'js'}`
 run('pnpm', 'exec', 'prettier', '--check', 'module.json');
 run('unzip', '-l', 'releases/module-v1.2.3.zip');
 if (flags.has('--docs')) {
-  run(
-    'docker',
-    'compose',
-    'run',
-    '--rm',
-    '--user',
-    `${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 1000}`,
-    'docs',
-    'make',
-    'html',
-  );
+  run('pnpm', 'run', 'docs:guide:build');
 }
 
 if (flags.has('--update-lockfile')) {

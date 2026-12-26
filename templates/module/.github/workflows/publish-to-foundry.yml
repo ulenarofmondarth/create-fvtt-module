@@ -1,0 +1,120 @@
+name: Publish to Foundry VTT
+
+# Publishes a release of the module to Foundry VTT's package listing, through its Package Release API, so that Foundry's
+# Setup screen offers it. It needs the package's release token, from its page on foundryvtt.com, as the secret
+# FOUNDRY_PACKAGE_RELEASE_TOKEN (docs/developers/github-setup.md); without it, a module not listed there, it does nothing.
+#
+# The Release workflow calls it after each release. It can also be run by hand (Actions > Publish to Foundry VTT > Run
+# workflow), for a release made before the module was listed, or one whose publishing failed: the latest release by
+# default, or the version given.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The module's version released, such as 0.13.1
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The module's version to publish, such as 0.13.1; the latest release if left empty
+        type: string
+        required: false
+      dry-run:
+        description: Have Foundry VTT check the release without publishing it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish the module's release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for a package release token
+        id: token
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not published to Foundry VTT: there is no FOUNDRY_PACKAGE_RELEASE_TOKEN secret."
+          fi
+        env:
+          TOKEN: ${{ secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN }}
+
+      # The manifest of the version alone: the one its GitHub release attaches, which names that version's own zip.
+      - name: Find the release's manifest
+        id: manifest
+        if: ${{ steps.token.outputs.present == 'true' }}
+        run: |
+          module_tag='^v[0-9]+[.][0-9]+[.][0-9]+$'
+          version="${VERSION#v}"
+          if [ -z "$version" ]; then
+            version="$(gh release view --repo "$REPOSITORY" --json tagName --jq .tagName | sed 's/^v//')"
+          fi
+          if [ -z "$version" ]; then
+            echo "::error::No release found."
+            exit 1
+          fi
+          if ! [[ "v${version}" =~ $module_tag ]]; then
+            echo "::error::${VERSION} is not a version of the module, such as 0.13.1."
+            exit 1
+          fi
+          url="https://github.com/${REPOSITORY}/releases/download/v${version}/module.json"
+          if ! gh release view "v${version}" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -qx 'module.json'; then
+            echo "::error::Release v${version} has no module.json to publish."
+            exit 1
+          fi
+          echo "Publishing ${version} from ${url}"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+
+      # Foundry VTT's Package Release API (https://foundryvtt.com/article/package-release-api/), asked directly rather
+      # than through a third-party action, so that it is given the manifest of this version alone, not the manifest's own
+      # `manifest` field, the stable URL that always gives the newest version. The token is the package's, from its page on
+      # foundryvtt.com, and is only ever passed in the environment.
+      - name: Publish it
+        if: ${{ steps.token.outputs.present == 'true' }}
+        run: |
+          manifest="$(mktemp)"
+          curl --fail --silent --show-error --location --output "$manifest" "$URL"
+          id="$(jq -r .id "$manifest")"
+          declared="$(jq -r .version "$manifest")"
+          if [ "$declared" != "$VERSION" ]; then
+            echo "::error::The manifest at ${URL} is of version ${declared}, not ${VERSION}."
+            exit 1
+          fi
+          body="$(jq -n \
+            --arg id "$id" \
+            --arg version "$VERSION" \
+            --arg manifest "$URL" \
+            --arg notes "https://github.com/${REPOSITORY}/releases/tag/v${VERSION}" \
+            --argjson compatibility "$(jq '.compatibility // {}' "$manifest")" \
+            --argjson dryRun "$DRY_RUN" \
+            '{id: $id, release: {version: $version, manifest: $manifest, notes: $notes, compatibility: $compatibility}}
+              + (if $dryRun then {"dry-run": true} else {} end)')"
+          echo "Asking Foundry VTT to $([ "$DRY_RUN" = true ] && echo 'check, without publishing,' || echo 'publish') this release:"
+          echo "$body" | jq .
+          response="$(curl --silent --show-error --request POST \
+            --header 'Content-Type: application/json' \
+            --header "Authorization: ${TOKEN}" \
+            --data "$body" \
+            https://api.foundryvtt.com/_api/packages/release_version/)"
+          echo "Foundry VTT answered:"
+          echo "$response" | jq . 2>/dev/null || echo "$response"
+          if [ "$(echo "$response" | jq -r '.status // empty' 2>/dev/null)" != 'success' ]; then
+            echo "::error::Foundry VTT did not accept the release."
+            exit 1
+          fi
+        env:
+          TOKEN: ${{ secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN }}
+          URL: ${{ steps.manifest.outputs.url }}
+          VERSION: ${{ steps.manifest.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry-run == true }}

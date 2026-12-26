@@ -1,7 +1,7 @@
 {
   "name": "@mondarth/create-fvtt-module",
   "version": "0.4.2",
-  "description": "Scaffolds a Foundry VTT v14+ module project (TypeScript or JavaScript, Vite, Svelte or Lit, Vitest, Playwright, semantic-release, Sphinx).",
+  "description": "Scaffolds a Foundry VTT v14+ module project (TypeScript or JavaScript, Vite, Svelte or Lit, Vitest, Playwright, semantic-release, MyST documentation).",
   "keywords": [
     "foundryvtt",
     "foundry-vtt",
@@ -49,9 +49,9 @@
   "publishConfig": {
     "access": "public"
   },
-  "packageManager": "pnpm@12.0.0-rc.7",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "config": {
     "commitizen": {
@@ -70,30 +70,34 @@
     "test:smoke": "node scripts/smoke.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "release": "semantic-release"
+    "release": "semantic-release",
+    "docs:developer:build": "pnpm run --if-present docs:developer:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html",
+    "docs:developer:dev": "pnpm run --if-present docs:developer:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --service-ports docs mondarth-docs livehtml",
+    "docs:developer:check": "create-docs check --dir docs"
   },
   "dependencies": {
-    "@inquirer/prompts": "^8.7.3",
-    "amaro": "^1.2.1",
+    "@inquirer/prompts": "^10.0.2",
+    "@mondarth/create-docs": "1.2.0",
+    "amaro": "^2.0.1",
     "handlebars": "^4.7.10",
-    "prettier": "^3.9.6"
+    "prettier": "^3.10.3"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.3",
-    "@commitlint/config-conventional": "21.2.3",
-    "@semantic-release/changelog": "^7.0.0",
-    "@semantic-release/exec": "^7.1.0",
-    "@semantic-release/git": "^11.0.1",
-    "@types/node": "^26.2.0",
-    "@vitest/coverage-v8": "5.0.4",
-    "commitizen": "4.3.2",
-    "commitlint-plugin-tense": "^1.0.10",
-    "conventional-changelog-conventionalcommits": "^9.3.1",
-    "cz-conventional-changelog": "3.3.0",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@semantic-release/changelog": "^8.0.0",
+    "@semantic-release/exec": "^8.0.1",
+    "@semantic-release/git": "^12.0.0",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "commitizen": "6.1.1",
+    "commitlint-plugin-tense": "^1.0.12",
+    "conventional-changelog-conventionalcommits": "^10.4.3",
+    "cz-conventional-changelog": "6.1.3",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "semantic-release": "^25.0.9",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.4"
+    "lint-staged": "^17.7.1",
+    "semantic-release": "^26.0.3",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

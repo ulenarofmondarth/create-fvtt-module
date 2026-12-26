@@ -1,0 +1,26 @@
+# mystmd's configuration: the documentation's contents (project.toc), each page listed, the first its home; and the
+# toolchain image's site template and plugins, which its build needs. A page left out of the contents is not built; one
+# listed with `hidden: true` is built, but kept out of the contents shown.
+version: 1
+project:
+  title: {{{json moduleTitle}}}
+  plugins:
+    - /opt/mondarth/plugins/mondarth.mjs
+  toc:
+    - file: "index.md"
+    - file: "usage.md"
+    - title: "For Developers"
+      children:
+        - file: "developers/prerequisites.md"
+        - file: "developers/setup.md"
+        - file: "developers/workflow.md"
+        - file: "developers/github-setup.md"
+        - file: "developers/documentation.md"
+        - file: "developers/alternatives.md"
+        - file: "developers/why.md"
+        - file: "developers/why_not.md"
+site:
+  template: /opt/mondarth/theme
+  options:
+    # Each page's address keeps its folders: developers/setup.md is developers/setup/.
+    folders: true

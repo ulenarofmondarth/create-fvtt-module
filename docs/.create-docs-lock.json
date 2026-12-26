@@ -1,0 +1,19 @@
+{
+  "version": "1.2.0",
+  "layout": {
+    "name": "developer",
+    "tagPrefix": "",
+    "branch": "main",
+    "publish": "workflow"
+  },
+  "files": {
+    "docs/.gitignore": "71963e7445b7f205a927d0b70c7b9075e8604a1ce2672740d28432c2291fef9a",
+    "docs/compose.yaml": "3be2deb7bfd1769b23cbb413b224b0db2b4059b867650771979331e811757934",
+    ".github/workflows/docs-create-fvtt-module-developer.yml": "24c81dd68cb5b68f8468ae4d2655d2075025f444602d2d309e281c115d18326e"
+  },
+  "scripts": {
+    "docs:developer:build": "pnpm run --if-present docs:developer:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html",
+    "docs:developer:dev": "pnpm run --if-present docs:developer:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --service-ports docs mondarth-docs livehtml",
+    "docs:developer:check": "create-docs check --dir docs"
+  }
+}

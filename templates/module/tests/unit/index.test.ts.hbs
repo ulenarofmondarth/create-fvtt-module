@@ -27,14 +27,14 @@ async function loadModule(options: FoundryMockOptions = {}) {
 
 describe('module entry point', () => {
   beforeEach(() => {
-    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
   });
 
   test('does nothing until Foundry fires init', async () => {
     const { hooks } = await loadModule();
 
     expect(hooks.once).toHaveBeenCalledExactlyOnceWith('init', expect.any(Function));
-    expect(console.log).not.toHaveBeenCalled();
+    expect(console.info).not.toHaveBeenCalled();
   });
 
   test('announces itself on init', async () => {
@@ -42,7 +42,7 @@ describe('module entry point', () => {
 
     hooks.run('init');
 
-    expect(console.log).toHaveBeenCalledExactlyOnceWith({{{ts (concat moduleId ' | Initializing')}}});
+    expect(console.info).toHaveBeenCalledExactlyOnceWith({{{ts (concat moduleId ' |')}}}, 'Initializing');
   });
 
   test('only initializes once', async () => {
@@ -51,6 +51,6 @@ describe('module entry point', () => {
     hooks.run('init');
     hooks.run('init');
 
-    expect(console.log).toHaveBeenCalledOnce();
+    expect(console.info).toHaveBeenCalledOnce();
   });
 });

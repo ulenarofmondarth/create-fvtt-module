@@ -22,6 +22,8 @@ const foundry = Object.fromEntries(
 export default defineConfig(
   {
     ignores: [
+      // The local Foundry VTT server's data.
+      '.foundryvtt/',
       '.vite-cache/',
       'coverage/',
       'dist/',
@@ -93,6 +95,11 @@ export default defineConfig(
   {
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: { parserOptions: { parser: ts.parser } },
+  },
+  {
+    // Svelte's `{@render snippet()}` tag renders a snippet, which returns void; the rule mistakes it for a misused value.
+    files: ['**/*.svelte'],
+    rules: { '@typescript-eslint/no-confusing-void-expression': 'off' },
   },
 {{/if}}
   {

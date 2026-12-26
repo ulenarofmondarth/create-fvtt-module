@@ -1,7 +1,11 @@
 /dist
 /coverage
+# The local Foundry VTT server's data
+/.foundryvtt/data
 # MyST Markdown uses syntax (definition lists, colon fences) that Prettier would rewrite
 /docs
+# Written by @mondarth/create-docs, which keeps it as it writes it (`pnpm exec create-docs --dir docs`)
+/.github/workflows/docs-*.yml
 /releases
 /tests/e2e/.data
 /tests/e2e/test-results

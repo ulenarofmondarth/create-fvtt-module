@@ -1,3 +1,0 @@
-# Only requirements.txt is needed to build the image; the sources are mounted at run time.
-*
-!requirements.txt

@@ -30,24 +30,23 @@ You can use another host for your version control and deployment but you will ne
 : The elements in this file that change with each release are automatically maintained by the `.github/workflows`.
   You will need to implement alternatives if you choose another host.
 
-(replacing-sphinx)=
+(replacing-mystmd)=
 
 ## Can I replace the documentation system?
 
-This template uses Docker to isolate a documentation system based on [Sphinx](https://www.sphinx-doc.org/en/master/).
-The `.github/workflows` assume this documentation system is used when building and deploying the documentation to
-{program}`github pages`.
+This template documents with [mystmd](https://mystmd.org), isolated in a Docker image and set up by
+`@mondarth/create-docs` (see [](documentation.md)).
 
 If you replace the documentation system you will need to review and update:
 
-`.github/workflows/dev.yml`
-: The `docs` job builds the documentation for every pull request.
+`.github/workflows`
+: Replace the documentation's own workflow (`docs-*-guide.yml`), and the `docs` job of `release.yml`, which calls it.
 
 `package.json`
-: Update (or remove) the `build:docs`, `serve:docs` and `devserve:docs` script entries.
+: Update (or remove) the `docs:guide:*` scripts and the `@mondarth/create-docs` development dependency.
 
-`compose.yaml` and `docs/Dockerfile`
-: Update (or remove) the `docs` service and its image.
+`docs`
+: Remove `compose.yaml`, `myst.yml`, `mondarth-docs.json` and `.create-docs-lock.json`.
 
 [^f1]: Well, at least something that understands Github actions and workflow format. Try
     [act](https://github.com/nektos/act), this can be useful for local testing of workflows. It is also the workflow

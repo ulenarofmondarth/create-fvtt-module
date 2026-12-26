@@ -1,5 +1,5 @@
-import { MODULE_ID } from '@module/lib/constants';
+import { log } from '@module/lib/logger';
 
 Hooks.once('init', () => {
-  console.log(`${MODULE_ID} | Initializing`);
+  log.info('Initializing');
 });
