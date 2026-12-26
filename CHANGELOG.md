@@ -1,3 +1,16 @@
+## [0.5.0](https://github.com/ulenarofmondarth/create-fvtt-module/compare/v0.4.2...v0.5.0) (2026-12-26)
+
+### Features
+
+* **templates:** generate projects on Vite 8 ([baecb03](https://github.com/ulenarofmondarth/create-fvtt-module/commit/baecb03121982e0999a989709e51faa440eda6c6))
+* **templates:** match the EMMA module, with create-docs and Node.js 26 ([e517659](https://github.com/ulenarofmondarth/create-fvtt-module/commit/e517659d494a675d57954c97294bb66beafc59e7))
+
+### Bug Fixes
+
+* **templates:** give headed Firefox a virtual display off CI ([3a14ffe](https://github.com/ulenarofmondarth/create-fvtt-module/commit/3a14ffeb304c235fd540266dadf38584b0d9062f))
+* **templates:** keep linters out of the local server's data ([c632b90](https://github.com/ulenarofmondarth/create-fvtt-module/commit/c632b90747b11762fe7eb4d4c06b8efb32904c4f))
+* **templates:** keep Playwright output out of the test tsconfig ([ba88c09](https://github.com/ulenarofmondarth/create-fvtt-module/commit/ba88c098e3a878dd26fb9bbe1939c88b946ba5a8))
+
 ## [0.4.2](https://github.com/ulenarofmondarth/create-fvtt-module/compare/v0.4.1...v0.4.2) (2026-10-16)
 
 ### Bug Fixes
