@@ -2,16 +2,43 @@
  * semantic-release configuration.
  *
  * Versions follow SemVer from the Conventional Commits history: `fix` → patch, `feat` → minor, and a `!` or
- * `BREAKING CHANGE:` footer → major. Releases are cut from `main` only; day-to-day work lands on `dev`.
+ * `BREAKING CHANGE:` footer → major. A runtime dependency's bump, `build(deps)`, is a patch too. Releases are cut from
+ * `main` only; day-to-day work lands on `dev`.
  */
+
+/**
+ * Releases beyond the preset's. A bump of what the module runs with (`dependencies`), `build(deps)`, changes what it
+ * does, so it is released. Dependabot's bumps of development tools (`devDependencies`), `build(deps-dev)`, are not.
+ */
+const releaseRules = [{ type: 'build', scope: 'deps', release: 'patch' }];
+
+/**
+ * The sections of the release notes: the preset's, with the build system shown, so that a release cut for a dependency
+ * bump says what it was.
+ */
+const types = [
+  { type: 'feat', section: 'Features' },
+  { type: 'feature', section: 'Features' },
+  { type: 'fix', section: 'Bug Fixes' },
+  { type: 'perf', section: 'Performance Improvements' },
+  { type: 'revert', section: 'Reverts' },
+  { type: 'build', section: 'Build System' },
+  { type: 'docs', section: 'Documentation', effect: 'hidden' },
+  { type: 'style', section: 'Styles', effect: 'hidden' },
+  { type: 'chore', section: 'Miscellaneous Chores', effect: 'hidden' },
+  { type: 'refactor', section: 'Code Refactoring', effect: 'hidden' },
+  { type: 'test', section: 'Tests', effect: 'hidden' },
+  { type: 'ci', section: 'Continuous Integration', effect: 'hidden' },
+];
+
 export default {
   branches: ['main'],
   tagFormat: 'v${version}',
   plugins: [
-    ['@semantic-release/commit-analyzer', { preset: 'conventionalcommits' }],
-    ['@semantic-release/release-notes-generator', { preset: 'conventionalcommits' }],
+    ['@semantic-release/commit-analyzer', { preset: 'conventionalcommits', releaseRules }],
+    ['@semantic-release/release-notes-generator', { preset: 'conventionalcommits', presetConfig: { types } }],
     '@semantic-release/changelog',
-    // Stamps the version into module.json and docs/conf.py, builds, and zips releases/module-v<version>.zip.
+    // Stamps the version into module.json, builds, and zips releases/module-v<version>.zip.
     // Afterwards, hands the version to the later jobs of the release workflow.
     [
       '@semantic-release/exec',
@@ -24,7 +51,7 @@ export default {
     [
       '@semantic-release/git',
       {
-        assets: ['CHANGELOG.md', 'module.json', 'docs/conf.py'],
+        assets: ['CHANGELOG.md', 'module.json'],
         message: 'chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}',
       },
     ],

@@ -2,25 +2,7 @@ version: 2
 
 # Every update is raised as a pull request against `dev`, like any other change.
 updates:
-  # Documentation toolchain (Sphinx and its extensions).
-  - package-ecosystem: pip
-    directory: /docs
-    target-branch: dev
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build
-      include: scope
-
-  # Base image of the documentation container.
-  - package-ecosystem: docker
-    directory: /docs
-    target-branch: dev
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build
-      include: scope
+  # The documentation's toolchain is Mondarth/docs' image, at its major version (docs/compose.yaml).
 
   - package-ecosystem: github-actions
     directories:
@@ -41,12 +23,6 @@ updates:
     commit-message:
       prefix: build
       include: scope
-    ignore:
-      # Version 10 needs conventional-changelog-writer 9, but semantic-release's notes generator still uses writer 8,
-      # so the release notes would fail to render. Lift this once the generator upgrades.
-      - dependency-name: conventional-changelog-conventionalcommits
-        update-types:
-          - version-update:semver-major
     groups:
 {{#if svelte}}
       # Each major of the Svelte plugin supports only one major of Vite, so the two have to move together.

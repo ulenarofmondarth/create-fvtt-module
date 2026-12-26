@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import * as prettier from 'prettier';
 
@@ -33,7 +34,7 @@ const STORED_AS: Readonly<Record<string, string>> = {
  * @returns The directories, relative to the project
  */
 function emptyDirectories(data: TemplateData): string[] {
-  return [`.foundryvtt/data/Data/modules/${data.moduleId}`, `tests/e2e/.data/Data/modules/${data.moduleId}`];
+  return [`.foundryvtt/data/Data/modules/${data.moduleId}/dist`, `tests/e2e/.data/Data/modules/${data.moduleId}`];
 }
 
 const WRITTEN_AS = new Map(Object.entries(STORED_AS).map(([written, stored]) => [stored, written]));
@@ -136,6 +137,35 @@ export function writeProject(templates: string[], data: TemplateData, render: Re
   return [...files.keys()].sort();
 }
 
+/** The folder of the generated project's documentation set, and the name its `docs:<name>:*` scripts go by. */
+const DOCS = { dir: 'docs', name: 'guide' } as const;
+
+/**
+ * Set the project's documentation up with `@mondarth/create-docs`: its compose file, its workflow, its `package.json`
+ * scripts and the lock file that lets `create-docs` bring them up to date later. The set's manifest, contents and pages
+ * come from the templates.
+ *
+ * `create-docs` is run as the command it is, which is its public interface, on what the templates wrote.
+ * @param destination - The generated project
+ * @returns The files `create-docs` added, relative to `destination`
+ */
+export function documentProject(destination: string): string[] {
+  const manifestPath = fileURLToPath(import.meta.resolve('@mondarth/create-docs/package.json'));
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as { bin: { 'create-docs': string } };
+  const command = path.join(path.dirname(manifestPath), manifest.bin['create-docs']);
+  const before = new Set(listFiles(destination));
+
+  const args = ['--dir', DOCS.dir, '--name', DOCS.name, '--yes', '--no-check'];
+  try {
+    execFileSync(process.execPath, [command, ...args], { cwd: destination, stdio: 'pipe', encoding: 'utf8' });
+  } catch (error) {
+    const { stdout = '', stderr = '' } = error as { stdout?: string; stderr?: string };
+    throw new Error(`Could not set the documentation up: ${(stderr || stdout).trim()}`, { cause: error });
+  }
+
+  return listFiles(destination).filter(file => !before.has(file));
+}
+
 /**
  * Format the generated files with the generated project's own Prettier configuration and ignore file.
  *
@@ -149,11 +179,13 @@ export async function formatProject(destination: string, files: string[]): Promi
 
   for (const file of files) {
     const filePath = path.join(destination, file);
-    const info = await prettier.getFileInfo(filePath, { ignorePath });
+    // Without its configuration, whose plugins would be loaded: they are the project's own, and not installed yet.
+    const info = await prettier.getFileInfo(filePath, { ignorePath, resolveConfig: false });
     if (info.ignored || !info.inferredParser) continue;
 
     const source = fs.readFileSync(filePath, 'utf8');
-    const options = await prettier.resolveConfig(filePath);
+    // None of the plugins is needed: no generated file is in a language of theirs.
+    const { plugins: _plugins, ...options } = (await prettier.resolveConfig(filePath)) ?? {};
     const formatted = await prettier.format(source, { ...options, filepath: filePath });
     if (formatted !== source) fs.writeFileSync(filePath, formatted);
   }

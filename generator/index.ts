@@ -5,6 +5,7 @@ import { resolveAnswers } from './answers.ts';
 import { render } from './render.ts';
 import {
   assertUsableDestination,
+  documentProject,
   formatProject,
   initRepository,
   installDependencies,
@@ -26,8 +27,8 @@ export { questions } from './questions.ts';
 
 /**
  * The project that is generated, shipped alongside the compiled generator: `module` holds what every project gets, a
- * directory named after each language what only projects in that language get, and one named after a language and a UI
- * framework what only projects with both get.
+ * directory named after each language or UI framework what only projects with that one get, and one named after a
+ * language and a UI framework what only projects with both get.
  */
 const TEMPLATES = path.join(import.meta.dirname, '../templates');
 
@@ -60,12 +61,14 @@ export async function generate(answers: Answers, options: GenerateOptions = {}):
   const data = resolveAnswers(answers);
   assertUsableDestination(data.destination, options.force === true);
 
-  const trees = ['module', data.language, `${data.language}-${data.uiFramework}`];
-  const files = writeProject(
+  const trees = ['module', data.language, data.uiFramework, `${data.language}-${data.uiFramework}`];
+  const written = writeProject(
     trees.map(tree => path.join(TEMPLATES, tree)),
     data,
     render,
   );
+  // With --force the destination may hold a set already, whose files are then brought up to date, not added.
+  const files = [...new Set([...written, ...documentProject(data.destination)])].sort();
   await formatProject(data.destination, files);
   report(`wrote ${files.length} files in ${data.destination}`);
 

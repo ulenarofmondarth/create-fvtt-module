@@ -1,12 +1,9 @@
 {{#if svelte}}
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { svelteTesting } from '@testing-library/svelte/vite';
 {{/if}}
 import fs from 'node:fs';
 import path from 'node:path';
-
-{{#if svelte}}
-import { sveltePreprocess } from 'svelte-preprocess';
-{{/if}}
 
 import autoprefixer from 'autoprefixer';
 {{#if typescript}}
@@ -141,6 +138,9 @@ export default defineConfig(() => {
     test: {
       include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)', '../tests/unit/**/*.{test,spec}.?(c|m)[jt]s?(x)'],
       environment: 'happy-dom',
+{{#if svelte}}
+      setupFiles: ['../tests/unit/setup.{{{ext}}}'],
+{{/if}}
       restoreMocks: true,
       unstubGlobals: true,
       coverage: {
@@ -169,6 +169,12 @@ export default defineConfig(() => {
       conditions: ['browser', 'import'],
       alias: {
         '@module': path.resolve(import.meta.dirname, 'src/module/'),
+{{#if svelte}}
+        '@component': path.resolve(import.meta.dirname, 'src/component/'),
+{{/if}}
+{{#if lit}}
+        '@component': path.resolve(import.meta.dirname, 'src/component/'),
+{{/if}}
       },
     },
 
@@ -253,10 +259,11 @@ export default defineConfig(() => {
       }),
 {{/if}}
 {{#if svelte}}
-      svelte({
-        compilerOptions,
-        preprocess: sveltePreprocess(),
-      }),
+      // Preprocessing comes from {{#if typescript}}svelte.config.js, which svelte-check also reads.{{else}}svelte.config.js.{{/if}} The plugin would look for it
+      // in Vite's root, `src/`, so it is named here.
+      svelte({ compilerOptions, configFile: path.resolve(import.meta.dirname, 'svelte.config.js') }),
+      // Test runs only: resolves Svelte's browser build and unmounts rendered components after each test.
+      ...(mode === 'test' ? [svelteTesting()] : []),
 {{/if}}
     ],
   };

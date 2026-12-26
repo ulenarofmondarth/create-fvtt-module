@@ -22,12 +22,11 @@ For ancillary tooling it provides a neat way to isolate from the host (so we can
 to have you install a load of stuff). It also provides a nicely isolated environment for running development Foundry
 VTT servers, which can also be used in more advanced scenarios in `.github/workflows`.
 
-## ... document with Sphinx?
+## ... document with mystmd?
 
-This is just my taste. I like the power and simplicity of reStructuredText,
-but have provided Markdown as a more widely adopted standard (both have a
-shallower learning curve than, for example, LaTeX). I also like the flexible
-output method from Sphinx. (See [](#replacing-sphinx))
+[MyST](https://mystmd.org) is Markdown, so there is little to learn, with the directives, roles and cross-references that
+documentation needs and plain Markdown lacks. A broken link or reference fails the build rather than reaching a reader.
+(See [](#replacing-mystmd))
 {{#if svelte}}
 
 ## ... all the `svelte` stuff?

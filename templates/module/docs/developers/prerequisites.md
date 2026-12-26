@@ -1,13 +1,14 @@
 # Prerequisites
 
 `nodeJS`
-: This template is tested against `nodejs` version 24.
+: Node.js 26 or later. The version the project runs is in its `.nvmrc`, which CI reads and which a version manager such
+  as fnm or nvm picks up.
 
 `pnpm`
 : The package manager of choice. (See [](#replace-pnpm) if you object to efficiency.)
 
 `docker`
-: (And `docker compose`---commonly bundled when you install Docker.)
+: For the development server, the end-to-end tests and the documentation. (And `docker compose`---commonly bundled when you install Docker.)
 
   - `docker` version v28+
   - `docker compose` version v2.33+

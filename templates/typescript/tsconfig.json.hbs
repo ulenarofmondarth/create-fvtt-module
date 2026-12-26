@@ -27,6 +27,12 @@
 {{/unless}}
     "rootDir": "./src",
     "paths": {
+{{#if svelte}}
+      "@component/*": ["./src/component/*"],
+{{/if}}
+{{#if lit}}
+      "@component/*": ["./src/component/*"],
+{{/if}}
       "@module/*": ["./src/module/*"]
     },
     "noEmit": true,
